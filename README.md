@@ -1,8 +1,8 @@
 # Wpet · a pixel cat for Wayland
 
-![Wpet, a ginger pixel cat in a teal scarf, walking across a rooftop at sunset, purring and taking a nap](docs/wpet.gif)
+![Wpet, a ginger pixel cat in a teal scarf, walking across the Maré Wayland desktop and taking a nap on the wallpaper](docs/wpet-mare.gif)
 
-Wpet is an animated Linux desktop pet written in [Blood](https://blood-lang.org/) with [blood-wayland](https://github.com/Levi1Queda/blood-wayland). A tiny cat wanders over your windows, naps when it stops and purrs when you click it. The rooftop is the backdrop for this preview. On your desktop the cat is transparent around the edges.
+Wpet is an animated Linux desktop pet written in [Blood](https://blood-lang.org/) with [blood-wayland](https://github.com/Levi1Queda/blood-wayland). A tiny cat wanders over your windows, naps when it stops and purrs when you click it. Above, Wpet walks across the [Ondas profile](https://github.com/Levi1Queda/mare/tree/main/rice/ondas) for the [Maré](https://github.com/Levi1Queda/mare) compositor. On your desktop the cat is transparent around the edges.
 
 [Download for Linux x86-64](https://github.com/Levi1Queda/Wpet/releases/latest) · [Project page](https://levi1queda.github.io/Wpet/) · [Source](app/)
 

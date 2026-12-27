@@ -12,11 +12,11 @@
 <meta property="og:description" content="A tiny desktop companion for Linux, built in Blood.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://levi1queda.github.io/Wpet/">
-<meta property="og:image" content="https://levi1queda.github.io/Wpet/wpet.png">
-<meta property="og:image:alt" content="An orange pixel cat on a rooftop under a peach sunset">
+<meta property="og:image" content="https://levi1queda.github.io/Wpet/wpet-mare.png">
+<meta property="og:image:alt" content="An orange pixel cat walking across the Maré Wayland desktop">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Wpet","description":"Animated desktop cat for Wayland on Linux, built in Blood with blood-wayland.","programmingLanguage":"Blood","codeRepository":"https://github.com/Levi1Queda/Wpet","url":"https://levi1queda.github.io/Wpet/","license":"https://github.com/Levi1Queda/Wpet/blob/main/LICENSE","image":"https://levi1queda.github.io/Wpet/wpet.png","operatingSystem":"Linux","softwareVersion":"0.1.0","downloadUrl":"https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet","author":{"@type":"Person","name":"Levi1Queda","url":"https://github.com/Levi1Queda"}}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Wpet","description":"Animated desktop cat for Wayland on Linux, built in Blood with blood-wayland.","programmingLanguage":"Blood","codeRepository":"https://github.com/Levi1Queda/Wpet","url":"https://levi1queda.github.io/Wpet/","license":"https://github.com/Levi1Queda/Wpet/blob/main/LICENSE","image":"https://levi1queda.github.io/Wpet/wpet-mare.png","operatingSystem":"Linux","softwareVersion":"0.1.0","downloadUrl":"https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet","author":{"@type":"Person","name":"Levi1Queda","url":"https://github.com/Levi1Queda"}}
 </script>
 <style>
 *{box-sizing:border-box}
@@ -45,7 +45,7 @@ footer{font-size:.9rem}
 </head>
 <body>
 <main>
-<picture><source media="(prefers-reduced-motion:reduce)" srcset="wpet.png"><img src="wpet.gif" width="960" height="348" style="height:auto" alt="Wpet, a ginger cat in a teal scarf, walks along a rooftop and falls asleep at sunset."></picture>
+<picture><source media="(prefers-reduced-motion:reduce)" srcset="wpet-mare.png"><img src="wpet-mare.gif" width="960" height="540" style="height:auto" alt="Wpet, a ginger cat in a teal scarf, walks across the Maré Ondas Wayland desktop and falls asleep on the wallpaper."></picture>
 <article>
 <div><h1>Wpet, a pixel cat for Wayland</h1>
 <p>A tiny companion that wanders across your Linux desktop. Pick it up, give it a scratch or let it nap next to your terminal.</p></div>
@@ -64,6 +64,7 @@ footer{font-size:.9rem}
 <section><h2>How Wpet works on Wayland</h2>
 <p>Wpet uses a small, transparent layer-shell surface. The overlay keeps keyboard focus with your apps. On desktops without layer-shell, the cat moves inside a regular window.</p>
 <p>The <a href="https://github.com/Levi1Queda/Wpet/blob/main/app/main.blood">client code</a> uses <a href="https://github.com/Levi1Queda/blood-wayland">blood-wayland</a>, a Wayland SDK for Blood. It generates typed calls from protocol XML and reuses shared memory buffers as the compositor releases them.</p>
+<p>The preview above is Wpet on the <a href="https://github.com/Levi1Queda/mare/tree/main/rice/ondas">Ondas profile</a> for Maré, with its wallpaper, marebar and foot terminal.</p>
 </section>
 <section><h2>More Wayland projects by Levi1Queda</h2>
 <p>Wpet was tested on <a href="https://github.com/Levi1Queda/mare">Maré</a>, a scrolling Wayland compositor for Linux and FreeBSD. It uses the <a href="https://github.com/Levi1Queda/neuswc">neuSWC library maintained for Maré</a> to manage surfaces. Its optional status bar, <a href="https://github.com/Levi1Queda/marebar">marebar</a>, displays workspaces and custom modules.</p>
