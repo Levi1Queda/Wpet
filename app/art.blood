@@ -1,0 +1,196 @@
+namespace wpet
+
+// Each source pixel is a 3x3 block. All colors use premultiplied ARGB.
+priv const INK: u32 = 0xff291d34
+priv const MILK: u32 = 0xfffff2d2
+priv const ROSE: u32 = 0xffff6377
+priv const JADE: u32 = 0xff23cab0
+priv const DEEP: u32 = 0xff147887
+
+priv struct Canvas {
+    data: Vec<u8>
+    width: i32
+    height: i32
+    x: i32
+    y: i32
+    mirror: bool = false
+    dark: bool = false
+}
+
+priv fn Canvas.box(mut a: Canvas, x: i32, y: i32, w: i32, h: i32, color: u32) {
+    let px = a.x + (if a.mirror { 48-x-w } else { x })*3
+    let py = a.y + y*3
+    let start = std.num.max(px,0)
+    let end = std.num.min(px+w*3,a.width)
+    if start >= end { return }
+    for row in std.num.max(py,0)..std.num.min(py+h*3,a.height) {
+        let i = ((row*a.width+start)*4).to_u64()
+        for _ in start..end {
+            a.data[i] = (color & 255).to_u8()
+            a.data[i+1] = ((color >> 8) & 255).to_u8()
+            a.data[i+2] = ((color >> 16) & 255).to_u8()
+            a.data[i+3] = (color >> 24).to_u8()
+            i += 4
+        }
+    }
+}
+
+priv fn Canvas.stamp(mut a: Canvas, x: i32, y: i32, rows: [str]) {
+    for j in 0..rows.len() {
+        let row = rows[j]
+        for i in 0..row.len() {
+            let color = match row.byte(i) {
+                '#' => INK
+                'o' => if a.dark { 0xff514565u32 } else { 0xffffa33fu32 }
+                's' => if a.dark { 0xff39314fu32 } else { 0xffcc562bu32 }
+                'l' => if a.dark { 0xff827598u32 } else { 0xffffd073u32 }
+                'w' => MILK
+                'p' => 0xffff9291u32
+                't' => JADE
+                'd' => DEEP
+                'r' => ROSE
+                _ => continue
+            }
+            a.box(x+i.to_i32(),y+j.to_i32(),1,1,color)
+        }
+    }
+}
+
+priv fn Canvas.tail(mut a: Canvas, beat: i32, nap: bool) {
+    if nap {
+        a.stamp(6,31,["..######","##wwooos####","#wwwsssoooso#",".##wwoooosso#","...#########"])
+        return
+    }
+    let x = if beat < 2 { 6i32 } else { 7i32 }
+    a.stamp(x,22,[".###","#www#","#www#","#sso#","#ooo#","#ooo#",".#sss#",".#ooo##","..#oooo###","...#sssooo#","....######"])
+}
+
+priv fn Canvas.cat(mut a: Canvas, mood: Mood, tick: u64, left: bool) {
+    let beat = ((tick/3)%4).to_i32()
+    let nap = mood == .Nap
+    let happy = mood == .Happy
+    let walking = mood == .Walk
+    let up = if happy { [0i32,1,2,1][beat.to_u64()] } else if walking { beat%2 } else { 0i32 }
+    let feet = if mood == .Carried { 2i32 } else { 0i32 }
+    a.mirror = left
+    if mood != .Carried {
+        a.box(10,34,27,2,0x441d1325)
+        a.box(14,36,19,1,0x28120b1b)
+    }
+    let saved = a.y
+    a.y -= up*3
+    a.tail(beat,nap)
+    let step = if walking { [0i32,1,0,-1][beat.to_u64()] } else { 0i32 }
+    if !nap {
+        for foot in [15+step,21-step,27+step,32-step] {
+            a.box(foot,31,4,4+feet,INK)
+            a.box(foot+1,32,2,2+feet,MILK)
+        }
+    }
+    let base = if nap { 3i32 } else { 0i32 }
+    a.stamp(12,23+base,[
+        "....###############",
+        "..##llsooolsooooooo##",
+        ".#looossoossoooowwww#",
+        "#looossoossoooowwwwww#",
+        "#oooooooosoooowwwwwww#",
+        "#osoooooooooowwwwwwww#",
+        "#ssoooooooooowwwwwww#",
+        ".#ssoooooooowwwwwwww#",
+        "..#ssoooooowwwwwwww#",
+        "...################"
+    ])
+    let breath = if !walking && tick%36 < 14 { 1i32 } else { 0i32 }
+    let y = if nap { 19i32+breath } else if happy { 14i32 } else { 11i32+breath }
+    if !nap {
+        a.stamp(12,24,["........#############","...#####dtttttttttttd#","###tttttd########dtd#","#ddtt####.......#dtd#",".####............###"])
+    }
+    a.stamp(17,y,[
+        "..##.............##",
+        ".#ll#...........#lo#",
+        ".#lpo###########opo#",
+        ".#lppollossoosooopo#",
+        ".#lopooossoossoooos#",
+        ".#looooooooooooooos#",
+        "#loooooooooooooooooo#",
+        "#loooooooooooooooooo#",
+        "#ooooooooooooooooooo#",
+        "#soooooooowwwooooooo#",
+        "#sooooooowwwwwoooooo#",
+        ".#soowwwwwwwwwwwwwo#",
+        "..#swwwwwwwwwwwwww#",
+        "...##wwwwwwwwwww##",
+        ".....###########"
+    ])
+    for eye in [5i32,15] {
+        let x = 17+eye
+        if nap || (!happy && tick%75 < 3) {
+            a.box(x-1,y+9,4,1,INK)
+        } else if happy {
+            a.box(x,y+7,2,1,INK)
+            a.box(x-1,y+8,1,1,INK)
+            a.box(x+2,y+8,1,1,INK)
+        } else {
+            a.box(x,y+7,2,3,INK)
+            a.box(x,y+7,1,1,MILK)
+        }
+    }
+    a.box(15,y+9,3,1,INK)
+    a.box(16,y+11,2,1,INK)
+    a.box(37,y+9,3,1,INK)
+    a.box(37,y+11,2,1,INK)
+    a.box(19,y+10,3,1,0xffff8581)
+    a.box(34,y+10,3,1,0xffff8581)
+    a.box(27,y+9,2,1,INK)
+    a.box(27,y+10,1,1,INK)
+    a.box(25,y+11,2,1,INK)
+    a.box(28,y+11,2,1,INK)
+    if happy { a.box(27,y+11,1,2,ROSE) }
+    if nap {
+        for x in [19i32,30] { a.stamp(x,32,[".###.","#www#","#www#",".###."]) }
+    }
+    a.y = saved
+    a.mirror = false
+    if nap {
+        a.stamp(31,11-beat/2,["####","..#.",".#..","####"])
+        a.stamp(37,5-beat,["#####","...#.","..#..",".#...","#####"])
+    }
+    if happy {
+        a.stamp(4,10-beat,[".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."])
+        a.stamp(39,13-beat,[".r.r.","rrrrr",".rrr.","..r.."])
+    }
+}
+
+priv fn Canvas.speech(mut a: Canvas, phrase: u32) {
+    let text = match phrase {
+        0 => ["#...#..###...#...#","#...#.#...#..#...#","#.#.#.#...#..#.#.#","#.#.#.#...#..#.#.#",".#.#...###....#.#."]
+        1 => ["#..#..###..#","#..#...#...#","####...#...#","#..#...#....","#..#..###..#"]
+        _ => ["###..#..#.###..###.","#..#.#..#.#..#.#..#","###..#..#.###..###.","#....#..#.#.#..#.#.","#.....##..#..#.#..#"]
+    }
+    let x = 24-text[0].len().to_i32()/2
+    a.box(x-3,0,54-2*x,9,INK)
+    a.box(x-4,1,56-2*x,7,INK)
+    a.box(x-2,1,52-2*x,7,MILK)
+    a.box(x-3,2,54-2*x,5,MILK)
+    a.box(23,9,3,1,INK)
+    a.box(24,10,1,1,INK)
+    a.stamp(x,2,text)
+}
+
+priv fn render(width: i32, height: i32, x: i32, y: i32, mood: Mood, tick: u64, left: bool, dark: bool, phrase: u32) -> Vec<u8> {
+    let a = Canvas { width, height, x, y, dark, data: Vec.zeroed_u8((width*height*4).to_u64()) }
+    a.cat(mood,tick,left)
+    if mood == .Happy { a.speech(phrase) }
+    a.data
+}
+
+test "all poses fit a transparent tile in both directions" {
+    for pose in [Mood.Idle,Mood.Nap,Mood.Carried,Mood.Happy,Mood.Walk] {
+        for mirror in [false,true] {
+            let frame = render(W,H,0,0,pose,6,mirror,false,1)
+            assert frame.len() == (W*H*4).to_u64()
+            assert frame[3] == 0 && frame[frame.len()-1] == 0
+            assert frame.any({ b => b == 255 })
+        }
+    }
+}

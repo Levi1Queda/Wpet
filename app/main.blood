@@ -1,0 +1,305 @@
+namespace wpet
+
+priv struct Desktop {
+    surface: wlgen.Proxy
+    role: wlgen.Proxy
+    shell: wlgen.Proxy
+    top: Option<wlgen.Proxy> = .None
+    pointer: Option<wlgen.Proxy> = .None
+    keyboard: Option<wlgen.Proxy> = .None
+    output: Option<wlgen.Proxy> = .None
+    width: i32 = 480
+    height: i32 = 300
+    scale: i32 = 1
+    rotated: bool = false
+    configured: bool = false
+    quit: bool = false
+    mouse_x: i32 = 0
+    mouse_y: i32 = 0
+    grab_x: i32 = 0
+    grab_y: i32 = 0
+    middle: bool = false
+    initialized: bool = false
+    pet: Pet
+}
+
+priv fn open(mut c: wlgen.Connection, window: bool, pet: Pet) -> (Desktop,wlgen.Proxy,wlgen.Proxy) needs { wlgen.Native } fails { wlgen.Error } {
+    let _ = c.roundtrip(2500)?
+    let comp = wlgen.wl_compositor_bind(mut c,4,4)?
+    let shm = wlgen.wl_shm_bind(mut c,1,1)?
+    let surface = wlgen.wl_compositor_request_create_surface_construct(mut c,comp)?
+    let layer = !window && c.globals().any({ g => g.name == "zwlr_layer_shell_v1" })
+    if layer {
+        let shell = wlgen.zwlr_layer_shell_v1_bind(mut c,1,4)?
+        let output = wlgen.wl_output_bind(mut c,1,3)?
+        let role = wlgen.zwlr_layer_shell_v1_request_get_layer_surface_construct(mut c,shell,surface,.Some(output),.Entry_overlay,"wpet")?
+        wlgen.zwlr_layer_surface_v1_request_set_size_send(mut c,role,W.to_u32(),H.to_u32())?
+        let anchor = wlgen.zwlr_layer_surface_v1_enum_anchor_entry_top | wlgen.zwlr_layer_surface_v1_enum_anchor_entry_left
+        wlgen.zwlr_layer_surface_v1_request_set_anchor_send(mut c,role,.Unknown(anchor))?
+        wlgen.zwlr_layer_surface_v1_request_set_exclusive_zone_send(mut c,role,-1)?
+        wlgen.zwlr_layer_surface_v1_request_set_keyboard_interactivity_send(mut c,role,.Entry_none)?
+        return (Desktop { surface, role, shell, output: .Some(output), pet },comp,shm)
+    }
+    let shell = wlgen.xdg_wm_base_bind(mut c,1,1)?
+    let role = wlgen.xdg_wm_base_request_get_xdg_surface_construct(mut c,shell,surface)?
+    let top = wlgen.xdg_surface_request_get_toplevel_construct(mut c,role)?
+    wlgen.xdg_toplevel_request_set_title_send(mut c,top,"Wpet")?
+    wlgen.xdg_toplevel_request_set_app_id_send(mut c,top,"wpet")?
+    wlgen.xdg_toplevel_request_set_min_size_send(mut c,top,W,H)?
+    (Desktop { surface, role, shell, top: .Some(top), pet },comp,shm)
+}
+
+priv fn Desktop.motion(mut d: Desktop, x: i32, y: i32) {
+    d.mouse_x = x/256
+    d.mouse_y = y/256
+    if d.top.is_none() {
+        d.mouse_x += d.pet.x
+        d.mouse_y += d.pet.y
+    }
+    if d.pet.held {
+        d.pet.goal_x = d.mouse_x-d.grab_x
+        d.pet.goal_y = d.mouse_y-d.grab_y
+    } else if d.pet.chase && d.top.is_some() && !d.pet.stay {
+        d.pet.goal_x = d.mouse_x-W/2
+        d.pet.goal_y = d.mouse_y-H/2
+    }
+}
+
+priv fn Desktop.button(mut d: Desktop, button: u32, down: bool, now: u64) {
+    match button {
+        272 => {
+            d.pet.held = down
+            if down {
+                d.grab_x = d.mouse_x-d.pet.x
+                d.grab_y = d.mouse_y-d.pet.y
+                d.pet.happy = 0
+                pet_stop(mut d.pet,now)
+            } else {
+                d.pet.rest = now
+                d.pet.wake = now+7500
+            }
+        }
+        273 if down => {
+            if d.middle { d.quit = true }
+            else { pet_love(mut d.pet,now) }
+        }
+        274 => {
+            d.middle = down
+            if down {
+                d.pet.stay = !d.pet.stay
+                pet_stop(mut d.pet,now)
+                d.pet.happy = 0
+            }
+        }
+        _ => ()
+    }
+}
+
+priv fn Desktop.handle(mut d: Desktop, mut c: wlgen.Connection, e: wlgen.Event, now: u64) needs { wlgen.Native } fails { wlgen.Error } {
+    if d.output == .Some(e.source) {
+        match wlgen.wl_output_decode_event(c,e)? {
+            .Some(.Mode { arg_flags, arg_width, arg_height, .. }) if (wlgen.wl_output_enum_mode_to_wire(arg_flags) & 1) != 0 => {
+                d.width = arg_width
+                d.height = arg_height
+            }
+            .Some(.Scale { arg_factor }) => d.scale = std.num.max(1i32,arg_factor)
+            .Some(.Geometry { arg_transform, .. }) => d.rotated = wlgen.wl_output_enum_transform_to_wire(arg_transform)%2 == 1
+            _ => ()
+        }
+    } else if e.source == d.role && d.top.is_none() {
+        match wlgen.zwlr_layer_surface_v1_decode_event(c,e)? {
+            .Some(.Configure { arg_serial, .. }) => {
+                wlgen.zwlr_layer_surface_v1_request_ack_configure_send(mut c,d.role,arg_serial)?
+                d.configured = true
+            }
+            .Some(.Closed) => d.quit = true
+            _ => ()
+        }
+    } else if e.source == d.role {
+        if wlgen.xdg_surface_decode_event(c,e)? is .Some(.Configure { arg_serial }) {
+            wlgen.xdg_surface_request_ack_configure_send(mut c,d.role,arg_serial)?
+            d.configured = true
+        }
+    } else if d.top == .Some(e.source) {
+        match wlgen.xdg_toplevel_decode_event(c,e)? {
+            .Some(.Configure { arg_width, arg_height, .. }) => {
+                if arg_width > 0 { d.width = std.num.min(arg_width,4096i32) }
+                if arg_height > 0 { d.height = std.num.min(arg_height,4096i32) }
+            }
+            .Some(.Close) => d.quit = true
+            _ => ()
+        }
+    } else if e.source == d.shell && d.top.is_some() {
+        if wlgen.xdg_wm_base_decode_event(c,e)? is .Some(.Ping { arg_serial }) {
+            wlgen.xdg_wm_base_request_pong_send(mut c,d.shell,arg_serial)?
+        }
+    } else if d.pointer == .Some(e.source) {
+        match wlgen.wl_pointer_decode_event(c,e)? {
+            .Some(.Enter { arg_surface_x, arg_surface_y, .. }) => d.motion(arg_surface_x,arg_surface_y)
+            .Some(.Motion { arg_surface_x, arg_surface_y, .. }) => d.motion(arg_surface_x,arg_surface_y)
+            .Some(.Button { arg_button, arg_state, .. }) => d.button(arg_button,arg_state is .Entry_pressed,now)
+            .Some(.Axis { arg_value, .. }) if arg_value != 0 => d.pet.chase = arg_value < 0
+            _ => ()
+        }
+    } else if d.keyboard == .Some(e.source) {
+        match wlgen.wl_keyboard_decode_event(c,e)? {
+            .Some(.Keymap { arg_fd, .. }) => c.close_fd(arg_fd)?
+            .Some(.Key { arg_key, arg_state: .Entry_pressed, .. }) => {
+                // Physical Linux key positions in the focused xdg window.
+                match arg_key {
+                    1 | 16 => d.quit = true
+                    33 => d.pet.chase = !d.pet.chase
+                    31 => { d.pet.stay = !d.pet.stay; pet_stop(mut d.pet,now) }
+                    57 => pet_love(mut d.pet,now)
+                    _ => ()
+                }
+            }
+            _ => ()
+        }
+    } else if wlgen.wl_seat_decode_event(c,e)? is .Some(.Capabilities { arg_capabilities }) {
+        let caps = wlgen.wl_seat_enum_capability_to_wire(arg_capabilities)
+        let has_mouse = (caps & 1) != 0
+        let has_keyboard = (caps & 2) != 0 && d.top.is_some()
+        if has_keyboard && d.keyboard.is_none() {
+            d.keyboard = .Some(wlgen.wl_seat_request_get_keyboard_construct(mut c,e.source)?)
+        } else if !has_keyboard && d.keyboard is .Some(keys) {
+            if keys.version >= 3 { wlgen.wl_keyboard_request_release_send(mut c,keys)? }
+            d.keyboard = .None
+        }
+        if has_mouse && d.pointer.is_none() {
+            d.pointer = .Some(wlgen.wl_seat_request_get_pointer_construct(mut c,e.source)?)
+        } else if !has_mouse && d.pointer is .Some(pointer) {
+            if pointer.version >= 3 { wlgen.wl_pointer_request_release_send(mut c,pointer)? }
+            d.pointer = .None
+            d.middle = false
+            d.pet.held = false
+        }
+    }
+}
+
+priv fn input_region(mut c: wlgen.Connection, comp: wlgen.Proxy, surface: wlgen.Proxy, x: i32, y: i32, passive: bool) needs { wlgen.Native } fails { wlgen.Error } {
+    let hitbox = wlgen.wl_compositor_request_create_region_construct(mut c,comp)?
+    if !passive {
+        wlgen.wl_region_request_add_send(mut c,hitbox,x+16,y+56,100,52)?
+        wlgen.wl_region_request_add_send(mut c,hitbox,x+54,y+32,59,24)?
+    }
+    wlgen.wl_surface_request_set_input_region_send(mut c,surface,.Some(hitbox))?
+    wlgen.wl_region_request_destroy_send(mut c,hitbox)?
+}
+
+priv fn run(mut c: wlgen.Connection, args: Vec<str>) needs { wlgen.Native, std.sys.Stdio } fails { wlgen.Error, std.sys.IoError } {
+    let passive = args.contains("--pass-through")
+    let dark = args.contains("--midnight")
+    let once = args.contains("--once")
+    let pet = Pet { seed: std.perf.now_ns()%2147483646+1, stay: args.contains("--stay"), chase: args.contains("--chase") }
+    let (d,comp,shm) = open(mut c,args.contains("--window"),pet)?
+    if !passive && c.globals().any({ g => g.name == "wl_seat" }) {
+        let _ = wlgen.wl_seat_bind(mut c,1,5)?
+    }
+    wlgen.wl_surface_request_commit_send(mut c,d.surface)?
+    let start = std.perf.now_ns()
+    let next: u64 = 0
+    let chain: Option<wlgen.ShmSwapchain> = .None
+    let width: i32 = 0
+    let height: i32 = 0
+    let frame: Option<wlgen.Proxy> = .None
+    let shown = false
+    while !d.quit {
+        let now = (std.perf.now_ns()-start)/1000000
+        if (!d.configured || once) && now > 5000 { fail wlgen.Error.Timeout }
+        let wait = if !d.configured || frame.is_some() { 250u64 } else if next > now { next-now } else { 0u64 }
+        for event in c.dispatch(wait.to_u32())? {
+            d.handle(mut c,event,(std.perf.now_ns()-start)/1000000)?
+            if frame == .Some(event.source) { frame = .None; shown = true }
+        }
+        if d.quit || (once && shown) { break }
+        let time = (std.perf.now_ns()-start)/1000000
+        if !d.configured || frame.is_some() || time < next { continue }
+        let overlay = d.top.is_none()
+        let w = if overlay { W } else { d.width }
+        let h = if overlay { H } else { d.height }
+        let area_w = if d.rotated { d.height } else { d.width }
+        let area_h = if d.rotated { d.width } else { d.height }
+        let max_x = std.num.max(0i32,area_w/d.scale-W)
+        let max_y = std.num.max(0i32,area_h/d.scale-H)
+        if !d.initialized {
+            d.pet.x = max_x/2
+            d.pet.y = if overlay { std.num.max(0i32,max_y-32) } else { max_y/2 }
+            pet_stop(mut d.pet,time)
+            d.pet.wake = time+1500
+            d.initialized = true
+        }
+        pet_advance(mut d.pet,time,max_x,max_y)
+        let x = if overlay { 0i32 } else { d.pet.x }
+        let y = if overlay { 0i32 } else { d.pet.y }
+        if width != w || height != h {
+            if chain is .Some(old) { c.destroy_shm_swapchain(old)? }
+            chain = .Some(c.create_shm_swapchain(shm,w,h,w*4,.Entry_argb8888)?)
+            width = w
+            height = h
+            if overlay || passive { input_region(mut c,comp,d.surface,0,0,passive)? }
+        }
+        if overlay {
+            wlgen.zwlr_layer_surface_v1_request_set_margin_send(mut c,d.role,d.pet.y,0,0,d.pet.x)?
+        }
+        let mood = pet_mood(d.pet,time)
+        let pixels = render(w,h,x,y,mood,time/50,d.pet.left,dark,d.pet.phrase)
+        let .Some(pair) = chain else { fail wlgen.Error.Memory }
+        if once && frame.is_none() { frame = .Some(wlgen.wl_surface_request_frame_construct(mut c,d.surface)?) }
+        let sent = c.present_shm(pair,d.surface,pixels)?
+        let delay: u64 = match mood {
+            .Nap => 200
+            .Idle => 100
+            .Carried => 16
+            _ => 50
+        }
+        next = time + (if sent { delay } else { 20u64 })
+    }
+    if once {
+        if !shown { fail wlgen.Error.Protocol }
+        let mode = if d.top.is_none() { "layer-shell" } else { "xdg-shell" }
+        std.sys.Stdio.write_out("Wpet $mode frame $width x $height\n")?
+    }
+    if chain is .Some(pair) { c.destroy_shm_swapchain(pair)? }
+    if d.top is .Some(top) {
+        wlgen.xdg_toplevel_request_destroy_send(mut c,top)?
+        wlgen.xdg_surface_request_destroy_send(mut c,d.role)?
+        wlgen.xdg_wm_base_request_destroy_send(mut c,d.shell)?
+    } else { wlgen.zwlr_layer_surface_v1_request_destroy_send(mut c,d.role)? }
+    wlgen.wl_surface_request_destroy_send(mut c,d.surface)?
+    let _ = c.flush()?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    for arg in args {
+        match arg {
+            "--window" | "--once" | "--chase" | "--stay" | "--midnight" | "--pass-through" => ()
+            "--help" => {
+                std.sys.Stdio.write_out("wpet [--window] [--midnight] [--chase] [--stay] [--pass-through] [--once]\nLeft drag to move, right click to pet, middle click to stay, middle + right to quit.\n")?
+                return 0
+            }
+            _ => { std.sys.Stdio.eprintln("Unknown option $arg. Try wpet --help."); return 2 }
+        }
+    }
+    provide { wlgen.Native } {
+        try {
+            let c = wlgen.Connection.open()?
+            defer c.close()
+            run(mut c,args)?
+            0
+        } catch {
+            wlgen.Error.Connect => { std.sys.Stdio.eprintln("Wpet needs a running Wayland session."); 1 }
+            std.sys.IoError { .. } => { std.sys.Stdio.eprintln("Wpet output failed."); 1 }
+            reason => { std.sys.Stdio.eprintln("Wpet: $reason"); 1 }
+        }
+    }
+}
+
+test "successive pets cycle the speech bubble and renew its timer" {
+    let p = Pet {}
+    pet_love(mut p,100)
+    assert p.phrase == 1 && pet_mood(p,200) == .Happy
+    pet_love(mut p,200)
+    assert p.phrase == 2 && p.happy == 2400
+}

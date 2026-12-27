@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wpet — animated desktop cat for Wayland on Linux</title>
+<meta name="description" content="A tiny pixel cat that walks, naps and purrs on your Linux desktop. Download Wpet or explore its native Wayland client built with Blood and blood-wayland.">
+<link rel="canonical" href="https://levi1queda.github.io/Wpet/">
+<link rel="icon" href="icon.png">
+<meta property="og:title" content="Wpet — a pixel cat for Wayland">
+<meta property="og:description" content="A tiny desktop companion for Linux, built in Blood.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://levi1queda.github.io/Wpet/">
+<meta property="og:image" content="https://levi1queda.github.io/Wpet/wpet.png">
+<meta property="og:image:alt" content="An orange pixel cat on a rooftop under a peach sunset">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Wpet","programmingLanguage":"Blood","codeRepository":"https://github.com/Levi1Queda/Wpet","url":"https://levi1queda.github.io/Wpet/","license":"https://github.com/Levi1Queda/Wpet/blob/main/LICENSE","image":"https://levi1queda.github.io/Wpet/wpet.png"}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#19172e;color:#fff2d2;font:17px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:auto}
+picture,img{display:block;width:100%;image-rendering:pixelated}
+article,section,footer{margin:0 5%;padding:2.3rem 0}
+article{display:flex;gap:2rem;align-items:center;justify-content:space-between}
+section,footer{border-top:1px solid #49405b}
+h1,h2{line-height:1.12;letter-spacing:-.04em;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem)}
+h2{font-size:1.65rem;color:#ffb46d}
+p{margin:.8rem 0 0;max-width:57ch;color:#d4cee0}
+a{color:#6bead5;text-underline-offset:4px}
+a:hover{color:#fff}
+nav{text-align:center;font-size:.9rem;flex-shrink:0}
+nav a{display:block}
+.download{background:#ffd48c;box-shadow:0 5px #c57259;color:#281e37;padding:.8rem 1.3rem;margin-bottom:1.2rem;font-weight:800;text-decoration:none}
+.download:hover{background:#ffe5ac;color:#281e37}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem;margin-bottom:0}
+dt{font-weight:700} dd{margin:.15rem 0;color:#d4cee0}
+pre{background:#27233f;padding:1rem;color:#ffd48c;overflow:auto;font-size:15px}
+footer{font-size:.9rem}
+@media(max-width:650px){article{align-items:stretch;flex-direction:column;gap:1.5rem}dl{grid-template-columns:1fr}article,section,footer{padding:1.7rem 0}}
+</style>
+</head>
+<body>
+<main>
+<picture><source media="(prefers-reduced-motion:reduce)" srcset="wpet.png"><img src="wpet.gif" width="960" height="348" style="height:auto" alt="Wpet, a ginger cat in a teal scarf, walks along a rooftop and falls asleep at sunset."></picture>
+<article>
+<div><h1>Wpet, a pixel cat for Wayland</h1>
+<p>A tiny companion that wanders across your Linux desktop. Pick it up, give it a scratch or let it nap next to your terminal.</p></div>
+<nav><a class="download" href="https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet">Download for Linux x86-64 ↓</a><a href="https://github.com/Levi1Queda/Wpet">Source and build instructions</a></nav>
+</article>
+<section><h2>Meet your new desktop pet</h2>
+<p>Open a terminal in the download folder. Wpet needs libwayland-client and a running Wayland session.</p>
+<pre><code>chmod +x wpet
+./wpet</code></pre>
+<dl>
+<div><dt>Drag or chase</dt><dd>Drag with the left button. Scroll up over the cat to make it follow a held click. Scroll down to carry it again.</dd></div>
+<div><dt>Say hello</dt><dd>Right-click for hearts and a purr. Try <code>./wpet --midnight</code> for a darker coat.</dd></div>
+<div><dt>Stay for a nap</dt><dd>Middle-click to pause wandering. Click again to resume.</dd></div>
+<div><dt>Time to go</dt><dd>Hold middle and click right, or press Ctrl+C in the launching terminal.</dd></div>
+</dl></section>
+<section><h2>How Wpet works on Wayland</h2>
+<p>Wpet uses a small, transparent layer-shell surface. The overlay keeps keyboard focus with your apps. On desktops without layer-shell, the cat moves inside a regular window.</p>
+<p>The <a href="https://github.com/Levi1Queda/Wpet/blob/main/app/main.blood">client code</a> uses <a href="https://github.com/Levi1Queda/blood-wayland">blood-wayland</a>, a Wayland SDK for Blood. It generates typed calls from protocol XML and reuses shared memory buffers as the compositor releases them.</p>
+</section>
+<section><h2>More Wayland projects by Levi1Queda</h2>
+<p>Wpet was tested on <a href="https://github.com/Levi1Queda/mare">Maré</a>, a scrolling Wayland compositor for Linux and FreeBSD. It uses the <a href="https://github.com/Levi1Queda/neuswc">neuSWC library maintained for Maré</a> to manage surfaces. Its optional status bar, <a href="https://github.com/Levi1Queda/marebar">marebar</a>, displays workspaces and custom modules.</p>
+</section>
+<footer><a href="https://github.com/Levi1Queda/Wpet/releases">Releases</a> · <a href="https://github.com/Levi1Queda/Wpet/issues">Report a bug</a> · Inspired by <a href="https://github.com/uint23/xpet">xpet</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+Package {
+    name: "wpet"
+    version: "0.1.0"
+    entry: "wpet.main"
+    deps: [Dep { name: "wlgen", allow_ffi: true }]
+}

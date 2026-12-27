@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora@sha256:a902c83c2c6880bc8db135c12e27e16e201ece0a80e56dcf62f8803ae8540552
+    timeout-minutes: 15
+    steps:
+      - name: Prepare Fedora and Blood 0.0.23
+        shell: bash
+        run: |
+          dnf install -y --setopt=install_weak_deps=False git-core clang lld pkgconf-pkg-config wayland-devel wayland-protocols-devel tar gzip cage
+          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-linux-x86_64.tar.gz -o blood.tar.gz
+          echo '22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a  blood.tar.gz' | sha256sum -c -
+          mkdir /opt/blood
+          tar xzf blood.tar.gz -C /opt/blood
+          echo /opt/blood >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: ./build.sh --test
+      - run: ./smoke.sh

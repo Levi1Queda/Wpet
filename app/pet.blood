@@ -1,0 +1,98 @@
+namespace wpet
+
+// Position is the top-left of a small transparent tile in logical pixels.
+priv const W: i32 = 144
+priv const H: i32 = 120
+@derive(Copy, Eq) priv enum Mood { Idle, Walk, Nap, Happy, Carried }
+
+@derive(Copy)
+priv struct Pet {
+    x: i32 = 0
+    y: i32 = 0
+    goal_x: i32 = 0
+    goal_y: i32 = 0
+    left: bool = false
+    held: bool = false
+    chase: bool = false
+    stay: bool = false
+    happy: u64 = 0
+    wake: u64 = 0
+    rest: u64 = 0
+    phrase: u32 = 0
+    seed: u64 = 1
+}
+
+priv fn pet_mood(p: Pet, now: u64) -> Mood {
+    if p.held && !p.chase { return .Carried }
+    if p.happy > now { return .Happy }
+    if p.x != p.goal_x || p.y != p.goal_y { return .Walk }
+    if !p.held && now >= p.rest+4000 { return .Nap }
+    .Idle
+}
+
+priv fn pet_stop(mut p: Pet, now: u64) {
+    p.goal_x = p.x
+    p.goal_y = p.y
+    p.rest = now
+    p.wake = now+7500
+}
+
+priv fn pet_love(mut p: Pet, now: u64) {
+    pet_stop(mut p,now)
+    p.happy = now+2200
+    p.phrase = (p.phrase+1)%3
+}
+
+priv fn pet_random(mut p: Pet, bound: i32) -> i32 {
+    p.seed = (p.seed*48271)%2147483647
+    (p.seed%(bound.to_u64()+1)).to_i32()
+}
+
+priv fn pet_advance(mut p: Pet, now: u64, max_x: i32, max_y: i32) {
+    if !p.held && !p.stay && now >= p.wake && p.x == p.goal_x && p.y == p.goal_y {
+        p.goal_x = pet_random(mut p,max_x)
+        p.goal_y = pet_random(mut p,max_y)
+        p.wake = now+7500
+    }
+    p.goal_x = std.num.clamp(p.goal_x,0,max_x)
+    p.goal_y = std.num.clamp(p.goal_y,0,max_y)
+    p.x = std.num.clamp(p.x,0,max_x)
+    p.y = std.num.clamp(p.y,0,max_y)
+    let dx = p.goal_x-p.x
+    let dy = p.goal_y-p.y
+    if dx == 0 && dy == 0 { return }
+    if dx != 0 { p.left = dx < 0 }
+    let dist = std.num.max(std.i32.abs(dx),std.i32.abs(dy))
+    let speed: i32 = if p.held { 13 } else { 4 }
+    if dist <= speed || (p.held && !p.chase) {
+        p.x = p.goal_x
+        p.y = p.goal_y
+        pet_stop(mut p,now)
+    } else {
+        p.x += dx*speed/dist
+        p.y += dy*speed/dist
+    }
+}
+
+test "release, rest, nap and wake" {
+    let p = Pet { stay: true }
+    pet_stop(mut p,100)
+    assert pet_mood(p,4100) == .Nap
+    pet_love(mut p,4200)
+    assert pet_mood(p,4200) == .Happy
+    assert pet_mood(p,6500) == .Idle
+    pet_advance(mut p,20000,400,200)
+    assert pet_mood(p,20000) == .Nap && p.x == 0
+}
+
+test "drag clamps to the output and chase closes the gap" {
+    let p = Pet { held: true, goal_x: 120, goal_y: -12 }
+    pet_advance(mut p,1,90,80)
+    assert p.x == 90 && p.y == 0 && pet_mood(p,1) == .Carried
+    p.chase = true
+    p.goal_x = 0
+    pet_advance(mut p,2,90,80)
+    assert p.x == 77 && p.left && pet_mood(p,2) == .Walk
+    pet_advance(mut p,3,0,0)
+    assert p.x == 0 && p.goal_x == 0
+}
