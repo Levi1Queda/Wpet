@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
 <title>Wpet — animated desktop cat for Wayland on Linux</title>
 <meta name="description" content="A tiny pixel cat that walks, naps and purrs on your Linux desktop. Download Wpet or explore its native Wayland client built with Blood and blood-wayland.">
 <link rel="canonical" href="https://levi1queda.github.io/Wpet/">
@@ -19,37 +20,73 @@
 {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Wpet","description":"Animated desktop cat for Wayland on Linux, built in Blood with blood-wayland.","programmingLanguage":"Blood","codeRepository":"https://github.com/Levi1Queda/Wpet","url":"https://levi1queda.github.io/Wpet/","license":"https://github.com/Levi1Queda/Wpet/blob/main/LICENSE","image":"https://levi1queda.github.io/Wpet/wpet-mare.png","operatingSystem":"Linux","softwareVersion":"0.1.0","downloadUrl":"https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet","author":{"@type":"Person","name":"Levi1Queda","url":"https://github.com/Levi1Queda"}}
 </script>
 <style>
+:root{
+  --bg:#0a0a0a;
+  --surface:#111111;
+  --surface-hi:#171717;
+  --red:#dc1f3a;
+  --red-hi:#ff3b57;
+  --red-dark:#7d1020;
+  --red-line:#4b131d;
+  --ink:#f2f2f2;
+  --ink-2:#a3a3a3;
+  --ink-3:#737373;
+  --rule:#262626;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --display:Impact,"Arial Narrow Bold",system-ui,sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#19172e;color:#fff2d2;font:17px/1.55 system-ui,sans-serif}
+::selection{background:var(--red);color:#0a0a0a}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--mono);border-top:3px solid var(--red)}
 main{max-width:960px;margin:auto}
 picture,img{display:block;width:100%;image-rendering:pixelated}
+.stage{margin:0 5%;padding-top:1.8rem}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1.1rem;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.brand{display:inline-flex;align-items:center;gap:.45rem;font-weight:800;color:var(--ink)}
+.brand svg{width:16px;height:18px;flex-shrink:0}
+.stamp{display:inline-block;padding:.12rem .45rem;background:var(--red);color:#0a0a0a;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.frame{border:1px solid var(--rule);background:#000}
 article,section,footer{margin:0 5%;padding:2.3rem 0}
 article{display:flex;gap:2rem;align-items:center;justify-content:space-between}
-section,footer{border-top:1px solid #49405b}
-h1,h2{line-height:1.12;letter-spacing:-.04em;margin:0}
-h1{font-size:clamp(2rem,5vw,3rem)}
-h2{font-size:1.65rem;color:#ffb46d}
-p{margin:.8rem 0 0;max-width:57ch;color:#d4cee0}
-a{color:#6bead5;text-underline-offset:4px}
-a:hover{color:#fff}
-nav{text-align:center;font-size:.9rem;flex-shrink:0}
+section,footer{border-top:1px solid var(--rule)}
+h1{margin:0;font-family:var(--display);font-size:clamp(2.2rem,5.4vw,3.4rem);line-height:1.02;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+h1 .mark{color:var(--red)}
+h2{margin:0 0 1rem;font-size:1.2rem;line-height:1.2;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:.6rem}
+h2::before{content:"";display:inline-block;width:10px;height:10px;background:var(--red);flex-shrink:0}
+p{margin:.85rem 0 0;max-width:60ch;color:var(--ink-2)}
+a{color:var(--red-hi);text-decoration-color:var(--red-line);text-underline-offset:4px;transition:color .12s,text-decoration-color .12s}
+a:hover{color:#fff;text-decoration-color:var(--red)}
+code{font-family:var(--mono);font-size:.92em;color:var(--ink);background:var(--surface-hi);padding:.1rem .32rem;border:1px solid var(--rule)}
+pre code{background:none;border:0;padding:0;color:var(--ink)}
+nav{text-align:center;font-size:.86rem;flex-shrink:0}
 nav a{display:block}
-.download{background:#ffd48c;box-shadow:0 5px #c57259;color:#281e37;padding:.8rem 1.3rem;margin-bottom:1.2rem;font-weight:800;text-decoration:none}
-.download:hover{background:#ffe5ac;color:#281e37}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem;margin-bottom:0}
-dt{font-weight:700} dd{margin:.15rem 0;color:#d4cee0}
-pre{background:#27233f;padding:1rem;color:#ffd48c;overflow:auto;font-size:15px}
-footer{font-size:.9rem}
-@media(max-width:650px){article{align-items:stretch;flex-direction:column;gap:1.5rem}dl{grid-template-columns:1fr}article,section,footer{padding:1.7rem 0}}
+.download{background:var(--red);box-shadow:0 4px 0 var(--red-dark);color:#0a0a0a;padding:.82rem 1.35rem;margin-bottom:1.15rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;transition:background .12s,transform .08s,box-shadow .08s}
+.download:hover{background:var(--red-hi);color:#0a0a0a}
+.download:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red-dark)}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.3rem 0 0}
+dl>div{background:var(--surface);border:1px solid var(--rule);border-top:2px solid var(--red);padding:1rem 1.1rem}
+dt{font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;font-size:.88rem}
+dd{margin:.4rem 0 0;color:var(--ink-2);font-size:.92rem}
+pre{background:var(--surface);padding:1rem 1.15rem;border:1px solid var(--rule);border-left:3px solid var(--red);color:var(--ink);overflow:auto;font-size:14px;line-height:1.6;margin:1rem 0 0}
+footer{font-size:.85rem;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:.8rem;justify-content:space-between}
+@media(max-width:680px){article{align-items:stretch;flex-direction:column;gap:1.5rem}dl{grid-template-columns:1fr}article,section,footer{padding:1.8rem 0}}
 </style>
 </head>
 <body>
 <main>
+<div class="stage">
+<div class="topbar">
+<span class="brand"><svg viewBox="0 0 128 144" fill="#dc1f3a" aria-hidden="true"><path fill-rule="evenodd" d="M64 0C55 20 4 54 4 86a60 58 0 0 0 120 0C124 54 73 20 64 0ZM18 72h18l10 31 10-31h16l10 31 10-31h18l-18 51H74L64 94l-10 29H36Z"/></svg>WPET <span class="stamp">Wayland</span></span>
+<span>Built in Blood · Linux x86-64</span>
+</div>
+<div class="frame">
 <picture><source media="(prefers-reduced-motion:reduce)" srcset="wpet-mare.png"><img src="wpet-mare.gif" width="960" height="540" style="height:auto" alt="Wpet, a ginger cat in a teal scarf, walks across the Maré Ondas Wayland desktop and falls asleep on the wallpaper."></picture>
+</div>
+</div>
 <article>
-<div><h1>Wpet, a pixel cat for Wayland</h1>
+<div><h1><span class="mark">Wpet</span>, a pixel cat for Wayland</h1>
 <p>A tiny companion that wanders across your Linux desktop. Pick it up, give it a scratch or let it nap next to your terminal.</p></div>
-<nav><a class="download" href="https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet">Download for Linux x86-64 ↓</a><a href="https://github.com/Levi1Queda/Wpet">Source and build instructions</a></nav>
+<nav><a class="download" href="https://github.com/Levi1Queda/Wpet/releases/latest/download/wpet">Download Linux x86-64 ↓</a><a href="https://github.com/Levi1Queda/Wpet">Source and build instructions</a></nav>
 </article>
 <section><h2>Meet your new desktop pet</h2>
 <p>Open a terminal in the download folder. Wpet needs libwayland-client and a running Wayland session.</p>
@@ -63,13 +100,16 @@ footer{font-size:.9rem}
 </dl></section>
 <section><h2>How Wpet works on Wayland</h2>
 <p>Wpet uses a small, transparent layer-shell surface. The overlay keeps keyboard focus with your apps. On desktops without layer-shell, the cat moves inside a regular window.</p>
-<p>The <a href="https://github.com/Levi1Queda/Wpet/blob/main/app/main.blood">client code</a> uses <a href="https://github.com/Levi1Queda/blood-wayland">blood-wayland</a>, a Wayland SDK for Blood. It generates typed calls from protocol XML and reuses shared memory buffers as the compositor releases them.</p>
+<p>The <a href="https://github.com/Levi1Queda/Wpet/blob/main/app/main.blood">client code</a> uses <a href="https://levi1queda.github.io/blood-wayland/">blood-wayland</a>, a Wayland SDK for <a href="https://blood-lang.org/">Blood</a>. It generates typed calls from protocol XML and reuses shared memory buffers as the compositor releases them.</p>
 <p>The preview above is Wpet on the <a href="https://github.com/Levi1Queda/mare/tree/main/rice/ondas">Ondas profile</a> for Maré, with its wallpaper, marebar and foot terminal.</p>
 </section>
 <section><h2>More Wayland projects by Levi1Queda</h2>
 <p>Wpet was tested on <a href="https://github.com/Levi1Queda/mare">Maré</a>, a scrolling Wayland compositor for Linux and FreeBSD. It uses the <a href="https://github.com/Levi1Queda/neuswc">neuSWC library maintained for Maré</a> to manage surfaces. Its optional status bar, <a href="https://github.com/Levi1Queda/marebar">marebar</a>, displays workspaces and custom modules.</p>
 </section>
-<footer><a href="https://github.com/Levi1Queda/Wpet/releases">Releases</a> · <a href="https://github.com/Levi1Queda/Wpet/issues">Report a bug</a> · Inspired by <a href="https://github.com/uint23/xpet">xpet</a></footer>
+<footer>
+<span><a href="https://github.com/Levi1Queda/Wpet/releases">Releases</a> · <a href="https://github.com/Levi1Queda/Wpet/issues">Report a bug</a> · Inspired by <a href="https://github.com/uint23/xpet">xpet</a></span>
+<span>Built with <a href="https://levi1queda.github.io/blood-wayland/">blood-wayland</a></span>
+</footer>
 </main>
 </body>
 </html>
